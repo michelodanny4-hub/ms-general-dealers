@@ -32,7 +32,7 @@ let quotations = [];
 let invoices = [];
 let quoteCart = [];
 
-// --- LOAD FROM SUPABASE ---
+// --- LOAD FROM SUPABASE - FIXED TO LOAD INVOICES TOO ---
 async function loadFromSupabase() {
   try {
     const { data: prods } = await supabaseClient.from('products').select('*');
@@ -41,6 +41,8 @@ async function loadFromSupabase() {
     }
     const { data: quotes } = await supabaseClient.from('quotations').select('*').order('created_at', { ascending: false });
     if (quotes) quotations = quotes.map(q => ({ dbId: q.id, id: q.quote_number || ('MS-Q-' + q.id), customer: q.customer_name || 'Walk-in', phone: q.customer_phone || PHONE, items: q.items || [], total: Number(q.total_amount || q.total || 0), status: q.status || 'Pending', date: q.created_at ? new Date(q.created_at).toLocaleString() : '' }));
+    const { data: invs } = await supabaseClient.from('invoices').select('*').order('created_at', { ascending: false });
+    if (invs) invoices = invs.map(inv => ({ dbId: inv.id, id: inv.invoice_number || ('MS-INV-' + inv.id), quoteId: inv.quote_number || '', customer: inv.customer_name || 'Walk-in', phone: inv.customer_phone || PHONE, items: inv.items || [], total: Number(inv.total_amount || 0), status: inv.status || 'Unpaid', date: inv.created_at ? new Date(inv.created_at).toLocaleString() : '' }));
     renderProducts(); renderQuotations(); renderInvoices(); updateReport();
   } catch(e) { console.log('Supabase load - using local data', e); }
 }
@@ -51,7 +53,10 @@ async function saveQuotationToSupabase(q) {
   } catch(e) { console.log(e); }
 }
 async function saveInvoiceToSupabase(inv) {
-  try { await supabaseClient.from('payments').insert([{ amount: inv.total, status: inv.status, customer_name: inv.customer }]); } catch(e) { console.log(e); }
+  try {
+    const { data } = await supabaseClient.from('invoices').insert([{ invoice_number: inv.id, quote_number: inv.quoteId, customer_name: inv.customer, customer_phone: inv.phone, items: inv.items, total_amount: inv.total, status: inv.status }]).select().single();
+    if (data) inv.dbId = data.id;
+  } catch(e) { console.log(e); }
 }
 
 // LOGIN
@@ -132,20 +137,14 @@ function renderQuotations() {
   if (quotations.length === 0) { div.innerHTML = '<p>No quotations yet.</p>'; return; }
   div.innerHTML = quotations.map((q, idx) => `<div class="card"><h3>${q.id} - ${q.customer} - ${q.status}</h3><p>📞 ${q.phone} | 📅 ${q.date}</p><p>${(q.items||[]).map(i => i.name + ' x' + i.qty + ' = K ' + (i.price * i.qty)).join('<br>')}</p><h3>Total: K ${Number(q.total).toFixed(2)}</h3>${q.status === 'Pending' && currentUser?.role === 'manager' ? `<button onclick="approveQuote(${idx})">✅ Approve</button> <button onclick="rejectQuote(${idx})">❌ Reject</button>` : ''}${q.status === 'Approved' && currentUser?.role === 'bursar' ? `<button onclick="finalizeQuote(${idx})">📄 Finalize & Create Invoice</button>` : ''}</div>`).join('');
 }
-// --- FIXED: NOW SAVES TO SUPABASE SO BURSAR SEES IT ---
 async function approveQuote(i) {
   const q = quotations[i];
   q.status = 'Approved';
   renderQuotations();
   try {
-    if (q.dbId) {
-      await supabaseClient.from('quotations').update({ status: 'Approved' }).eq('id', q.dbId);
-    } else {
-      await supabaseClient.from('quotations').update({ status: 'Approved' }).eq('quote_number', q.id);
-      // Fallback: if quote_number was never saved (old quotations), match by customer + total
-      await supabaseClient.from('quotations').update({ status: 'Approved' }).eq('customer_name', q.customer).eq('total_amount', q.total);
-    }
-  } catch(e) { console.log('Approve sync error', e); }
+    if (q.dbId) await supabaseClient.from('quotations').update({ status: 'Approved' }).eq('id', q.dbId);
+    else await supabaseClient.from('quotations').update({ status: 'Approved' }).eq('quote_number', q.id);
+  } catch(e) { console.log(e); }
   alert('Approved! Bursar can now create Invoice. Saved to cloud!');
 }
 async function rejectQuote(i) {
@@ -154,14 +153,12 @@ async function rejectQuote(i) {
   renderQuotations();
   try {
     if (q.dbId) await supabaseClient.from('quotations').update({ status: 'Rejected' }).eq('id', q.dbId);
-    else await supabaseClient.from('quotations').update({ status: 'Rejected' }).eq('customer_name', q.customer).eq('total_amount', q.total);
   } catch(e) {}
 }
 async function finalizeQuote(i) {
   const q = quotations[i]; q.status = 'Finalized';
   try {
     if (q.dbId) await supabaseClient.from('quotations').update({ status: 'Finalized' }).eq('id', q.dbId);
-    else await supabaseClient.from('quotations').update({ status: 'Finalized' }).eq('customer_name', q.customer).eq('total_amount', q.total);
   } catch(e) {}
   const inv = { id: 'MS-INV-' + Math.floor(10000 + Math.random() * 90000), quoteId: q.id, customer: q.customer, phone: q.phone, items: q.items, total: q.total, status: 'Unpaid', date: new Date().toLocaleString() };
   invoices.push(inv); saveInvoiceToSupabase(inv); renderQuotations(); renderInvoices(); updateReport(); alert('Invoice ' + inv.id + ' Created! Go to Invoices tab.');
@@ -175,9 +172,14 @@ function printInvoice(idx) {
   const inv = invoices[idx]; const w = window.open('', '_blank');
   w.document.write(`<html><head><title>Invoice ${inv.id}</title></head><body style="font-family:Arial;padding:20px"><h1>M's General Dealers</h1><p>Buy • Sell • Grow Together</p><p>📞 ${PHONE} | 📍 ${LOC}</p><hr><h2>INVOICE - ${inv.id}</h2><p>Customer: ${inv.customer} | Phone: ${inv.phone}<br>Date: ${inv.date}</p><p>${inv.items.map(i => i.name + ' x' + i.qty + ' = K ' + (i.price * i.qty).toFixed(2)).join('<br>')}</p><h2>TOTAL DUE: K ${Number(inv.total).toFixed(2)}</h2><p>Payment: Cash / Airtel Money / MTN MoMo to ${PHONE}</p><p>Thank you!</p><button onclick="window.print()">Print / Save as PDF</button></body></html>`);
 }
-function markPaid(idx) {
-  const inv = invoices[idx]; inv.items.forEach(it => { let p = products.find(x => x.id === it.id); if (p) p.stock -= it.qty; });
-  inv.status = 'Paid'; renderProducts(); renderInvoices(); updateReport(); alert('Paid! Stock reduced!');
+async function markPaid(idx) {
+  const inv = invoices[idx];
+  inv.items.forEach(it => { let p = products.find(x => x.id === it.id); if (p) p.stock -= it.qty; });
+  inv.status = 'Paid';
+  try {
+    if (inv.dbId) await supabaseClient.from('invoices').update({ status: 'Paid' }).eq('id', inv.dbId);
+  } catch(e) { console.log(e); }
+  renderProducts(); renderInvoices(); updateReport(); alert('Paid! Stock reduced & Saved to cloud!');
 }
 function updateReport() {
   const paid = invoices.filter(i => i.status === 'Paid'); const totalPaid = paid.reduce((s, i) => s + Number(i.total), 0); const totalOwed = invoices.filter(i => i.status === 'Unpaid').reduce((s, i) => s + Number(i.total), 0);
