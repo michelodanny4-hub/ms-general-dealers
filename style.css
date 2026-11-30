@@ -1,10 +1,8 @@
-/* M's General Dealers - FULL NAVY BLUE PAGE */
+/* M's General Dealers - Professional Navy + Gold - UPGRADED */
 * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; }
+body { margin: 0; background: #F2F4F7; color: #1A2A3A; }
 
-/* WHOLE PAGE NAVY BLUE */
-body { margin: 0; background: #0A2A5E; color: #1A2A3A; min-height: 100vh; }
-
-header { background: #081E42; color: white; padding: 16px 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; border-bottom: 3px solid #F2A900; }
+header { background: linear-gradient(135deg, #0A2A5E 0%, #143A7A 100%); color: white; padding: 16px 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
 .logo-area { display: flex; align-items: center; gap: 12px; }
 .logo { width: 55px; height: 55px; border-radius: 10px; background: white; object-fit: cover; border: 2px solid #F2A900; }
 header h1 { margin: 0; font-size: 24px; letter-spacing: 0.5px; }
@@ -13,26 +11,23 @@ header p { margin: 2px 0; color: #F2A900; font-weight: bold; font-size: 13px; le
 .contact p { margin: 2px 0; color: white; font-size: 14px; }
 .contact button { background: #F2A900; color: #0A2A5E; border: none; padding: 7px 14px; border-radius: 20px; cursor: pointer; font-weight: bold; margin-top: 5px; }
 
-/* LOGIN CARD STAYS WHITE SO YOU CAN READ IT */
-.card { background: white; padding: 20px; margin: 15px; border-radius: 14px; box-shadow: 0 8px 25px rgba(0,0,0,0.3); border: 1px solid #E6EBF0; }
-.center { max-width: 420px; margin: 40px auto; text-align: center; }
-.center h2 { color: #0A2A5E; }
-.center input { width: 100%; padding: 12px 14px; margin: 8px 0; border: 1.5px solid #D5DDE6; border-radius: 10px; font-size: 15px; outline: none; background: #EAF0F8; }
-.center input:focus { border-color: #0A2A5E; background: white; box-shadow: 0 0 0 3px rgba(10,42,94,0.15); }
+.card { background: white; padding: 20px; margin: 15px; border-radius: 14px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); border: 1px solid #E6EBF0; }
+.center { max-width: 420px; margin: 30px auto; text-align: center; }
+.center input { width: 100%; padding: 12px 14px; margin: 8px 0; border: 1.5px solid #D5DDE6; border-radius: 10px; font-size: 15px; outline: none; background: #F9FBFC; }
+.center input:focus { border-color: #0A2A5E; background: white; box-shadow: 0 0 0 3px rgba(10,42,94,0.08); }
 
-button { background: #0A2A5E; color: white; border: none; padding: 11px 18px; border-radius: 10px; cursor: pointer; font-weight: bold; margin: 4px 2px; transition: 0.2s; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+button { background: #0A2A5E; color: white; border: none; padding: 11px 18px; border-radius: 10px; cursor: pointer; font-weight: bold; margin: 4px 2px; transition: 0.2s; box-shadow: 0 2px 6px rgba(10,42,94,0.2); }
 button:hover { background: #F2A900; color: #0A2A5E; transform: translateY(-1px); }
 .demo-box { background: #FFF8E1; padding: 14px; border-radius: 10px; margin-top: 12px; text-align: left; font-size: 14px; line-height: 1.7; border: 1px dashed #F2A900; }
 
-/* NAV - DARKER NAVY */
-nav { background: #081E42; padding: 12px 15px; display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 2px solid #F2A900; position: sticky; top: 0; z-index: 10; }
-.tab { background: #1A3A6A; color: white; border: none; padding: 11px 18px; border-radius: 10px; }
-.tab.active { background: #F2A900; color: #0A2A5E; box-shadow: 0 3px 10px rgba(0,0,0,0.3); }
+/* NEW PROFESSIONAL NAV - White, Not Grey */
+nav { background: white; padding: 12px 15px; display: flex; gap: 8px; flex-wrap: wrap; box-shadow: 0 2px 8px rgba(0,0,0,0.06); position: sticky; top: 0; z-index: 10; }
+.tab { background: #EEF2F6; color: #34495E; border: none; padding: 11px 18px; border-radius: 10px; }
+.tab.active { background: #0A2A5E; color: white; box-shadow: 0 3px 10px rgba(10,42,94,0.3); }
 
 .tab-content { padding: 5px 5px 20px; }
-.tab-content h2, .tab-content h3 { color: white; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin: 10px 15px; }
-.product-card { background: white; padding: 16px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; border: 1px solid #E6EBF0; }
+.product-card { background: white; padding: 16px; border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); text-align: center; border: 1px solid #E6EBF0; }
 .product-card h3 { margin: 0 0 6px; color: #0A2A5E; }
 .price { color: #0A2A5E; font-size: 20px; font-weight: bold; }
 .stock { color: #666; font-size: 14px; }
@@ -40,13 +35,14 @@ nav { background: #081E42; padding: 12px 15px; display: flex; gap: 8px; flex-wra
 input { padding: 11px 14px; margin: 5px 0; border: 1.5px solid #D5DDE6; border-radius: 10px; width: 100%; max-width: 400px; outline: none; background: #F9FBFC; }
 input:focus { border-color: #0A2A5E; background: white; }
 .totals { background: #EEF2F6; padding: 14px; border-radius: 10px; margin: 12px 0; border: 1px solid #D5DDE6; text-align: right; }
-.totals h3 { color: #0A2A5E !important; margin: 5px 0; }
+.totals h3 { color: #0A2A5E; margin: 5px 0; }
 
 .report-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
 .report-cards .card { text-align: center; border-top: 4px solid #F2A900; }
 .report-cards .card h2 { color: #0A2A5E; font-size: 26px; }
 
-footer { background: #081E42; color: white; text-align: center; padding: 18px; margin-top: 20px; font-weight: bold; font-size: 13px; border-top: 3px solid #F2A900; }
+footer { background: #0A2A5E; color: white; text-align: center; padding: 18px; margin-top: 20px; font-weight: bold; font-size: 13px; }
 
-@media print { header, nav, button, footer { display: none !important; } body { background: white !important; } .card { box-shadow: none; border: 1px solid #000; } }
+@media print { header, nav, button, footer { display: none !important; } .card { box-shadow: none; border: 1px solid #000; } }
+
 @media(max-width:600px){ header { flex-direction: column; text-align: center; gap: 10px; } .contact { text-align: center; } nav { overflow-x: auto; flex-wrap: nowrap; } .tab { white-space: nowrap; } }
