@@ -70,7 +70,17 @@ function login() {
     document.getElementById('mainApp').style.display = 'block';
     document.getElementById('logoutBtn').style.display = 'inline-block';
     document.getElementById('welcomeMsg').innerHTML = 'Welcome, <b>' + currentUser.name + '</b> (' + currentUser.role + ') | ' + LOC + ' | ' + PHONE;
-    if (currentUser.role !== 'bursar') document.getElementById('addProductBox').style.display = 'none';
+    if (currentUser.role === 'customer') {
+  document.querySelectorAll('.tab').forEach(b => {
+    if (b.textContent.includes('Sales Report')) b.style.display = 'none';
+    if (b.textContent.includes('Invoices')) b.style.display = 'none';
+  });
+}
+if (currentUser.role === 'manager') {
+  document.querySelectorAll('.tab').forEach(b => {
+    if (b.textContent.includes('Sales Report')) b.style.display = 'block';
+  });
+}
     loadFromSupabase();
     renderProducts(); renderQuotations(); renderInvoices(); updateReport();
   } else { alert('Wrong login! Try: customer / 1234  OR  bursar / 1234  OR  manager / 1234'); }
