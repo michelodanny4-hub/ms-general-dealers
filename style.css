@@ -41,8 +41,62 @@ input:focus { border-color: #0A2A5E; background: white; }
 .report-cards .card { text-align: center; border-top: 4px solid #F2A900; }
 .report-cards .card h2 { color: #0A2A5E; font-size: 26px; }
 
-footer { background: #0A2A5E; color: white; text-align: center; padding: 18px; margin-top: 20px; font-weight: bold; font-size: 13px; }
+/* MOVING FOOTER - FIXED AT BOTTOM */
+footer { 
+  background: #081E42; 
+  color: white; 
+  padding: 0; 
+  margin-top: 20px; 
+  font-weight: bold; 
+  font-size: 13px; 
+  border-top: 3px solid #F2A900;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  z-index: 100;
+  overflow: hidden;
+}
 
+/* MOVING TEXT ANIMATION */
+.footer-moving {
+  white-space: nowrap;
+  overflow: hidden;
+  padding: 12px 0;
+  background: #081E42;
+}
+.footer-moving span {
+  display: inline-block;
+  padding-left: 100%;
+  animation: moveLeft 20s linear infinite;
+  color: #F2A900;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+@keyframes moveLeft {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
+}
+
+/* DESIGNED BY - BOTTOM RIGHT CORNER */
+.footer-credit {
+  position: fixed;
+  bottom: 48px;
+  right: 12px;
+  background: #F2A900;
+  color: #0A2A5E;
+  padding: 6px 14px;
+  border-radius: 20px 20px 0 20px;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.4);
+  z-index: 101;
+}
+
+/* ADD SPACE SO FOOTER DOES NOT COVER CONTENT */
+body { padding-bottom: 60px; }
+
+@media print { footer, .footer-credit { display: none !important; } }
 @media print { header, nav, button, footer { display: none !important; } .card { box-shadow: none; border: 1px solid #000; } }
 
 @media(max-width:600px){ header { flex-direction: column; text-align: center; gap: 10px; } .contact { text-align: center; } nav { overflow-x: auto; flex-wrap: nowrap; } .tab { white-space: nowrap; } }
