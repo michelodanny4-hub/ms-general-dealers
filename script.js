@@ -95,7 +95,7 @@ function login() {
     }
     loadFromSupabase();
     renderProducts(); renderQuotations(); renderInvoices(); updateReport();
-  } else { alert('Wrong login! Try: customer / 1234  OR  bursar / 1234  OR  manager / 1234'); }
+} else { alert('Wrong login! Please check your username and password. Contact Admin if you forgot.'); }
 }
 function logout() { location.reload(); }
 function showTab(id) {
