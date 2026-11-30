@@ -32,7 +32,22 @@ let quotations = [];
 let invoices = [];
 let quoteCart = [];
 
-// --- LOAD FROM SUPABASE - FIXED TO LOAD INVOICES TOO ---
+// --- WHATSAPP HELPER - FREE via wa.me ---
+function toWhatsAppNumber(phone) {
+  let n = String(phone || '').replace(/\D/g, '');
+  if (n.startsWith('0')) n = '260' + n.slice(1);
+  if (n.length === 9 && (n.startsWith('77') || n.startsWith('97') || n.startsWith('96') || n.startsWith('76'))) n = '260' + n;
+  return n;
+}
+function sendWhatsApp(phone, quoteId) {
+  const q = quotations.find(x => x.id === quoteId);
+  if (!q) return;
+  const waPhone = toWhatsAppNumber(phone);
+  const msg = `*M's GENERAL DEALERS*%0ABuy, Sell, Grow Together%0A%0AHello ${q.customer},%0AYour Quotation ${q.id} is ready!%0A%0ATotal (Incl 16% VAT): K ${Number(q.total).toFixed(2)}%0AStatus: ${q.status}%0A%0AWe will contact you after Manager Approval.%0A${LOC}%0A${PHONE}`;
+  window.open(`https://wa.me/${waPhone}?text=${msg}`, '_blank');
+}
+
+// --- LOAD FROM SUPABASE ---
 async function loadFromSupabase() {
   try {
     const { data: prods } = await supabaseClient.from('products').select('*');
@@ -70,17 +85,14 @@ function login() {
     document.getElementById('mainApp').style.display = 'block';
     document.getElementById('logoutBtn').style.display = 'inline-block';
     document.getElementById('welcomeMsg').innerHTML = 'Welcome, <b>' + currentUser.name + '</b> (' + currentUser.role + ') | ' + LOC + ' | ' + PHONE;
+    // PROFESSIONAL ROLE CONTROL
+    document.querySelectorAll('.tab').forEach(b => b.style.display = 'block');
     if (currentUser.role === 'customer') {
-  document.querySelectorAll('.tab').forEach(b => {
-    if (b.textContent.includes('Sales Report')) b.style.display = 'none';
-    if (b.textContent.includes('Invoices')) b.style.display = 'none';
-  });
-}
-if (currentUser.role === 'manager') {
-  document.querySelectorAll('.tab').forEach(b => {
-    if (b.textContent.includes('Sales Report')) b.style.display = 'block';
-  });
-}
+      document.querySelectorAll('.tab').forEach(b => {
+        if (b.textContent.includes('Sales Report')) b.style.display = 'none';
+        if (b.textContent.includes('Invoices')) b.style.display = 'none';
+      });
+    }
     loadFromSupabase();
     renderProducts(); renderQuotations(); renderInvoices(); updateReport();
   } else { alert('Wrong login! Try: customer / 1234  OR  bursar / 1234  OR  manager / 1234'); }
@@ -140,12 +152,26 @@ function createQuotation() {
   const calc = calcTotals();
   const q = { id: 'MS-Q-' + Math.floor(1000 + Math.random() * 9000), customer: name, phone: phone, items: [...quoteCart], total: calc.total, status: 'Pending', date: new Date().toLocaleString() };
   quotations.push(q); saveQuotationToSupabase(q); clearQuote(); renderQuotations();
-  alert('Quotation ' + q.id + ' Created & Saved to Supabase! Total K ' + calc.total.toFixed(2)); showTab('quotationsTab');
+  // PROFESSIONAL: Save phone so customer only sees HIS OWN quotations
+  localStorage.setItem('myPhone', phone);
+  // PROFESSIONAL: FREE WhatsApp auto-send to customer's number
+  const waPhone = toWhatsAppNumber(phone);
+  const waMsg = `*M's GENERAL DEALERS*%0ABuy, Sell, Grow Together%0A%0AHello ${name},%0AYour Quotation ${q.id} is ready!%0A%0ATotal (Incl 16% VAT): K ${Number(q.total).toFixed(2)}%0A%0AItems:%0A${q.items.map(i => `${i.name} x${i.qty} = K ${(i.price * i.qty).toFixed(2)}`).join('%0A')}%0A%0AWe will contact you after Manager Approval.%0A${LOC}%0A${PHONE}`;
+  setTimeout(() => { window.open(`https://wa.me/${waPhone}?text=${waMsg}`, '_blank'); }, 500);
+  alert('Quotation ' + q.id + ' Created & Saved! WhatsApp opening to send to ' + phone); showTab('quotationsTab');
 }
 function renderQuotations() {
   const div = document.getElementById('quotationList'); if (!div) return;
   if (quotations.length === 0) { div.innerHTML = '<p>No quotations yet.</p>'; return; }
-  div.innerHTML = quotations.map((q, idx) => `<div class="card"><h3>${q.id} - ${q.customer} - ${q.status}</h3><p>📞 ${q.phone} | 📅 ${q.date}</p><p>${(q.items||[]).map(i => i.name + ' x' + i.qty + ' = K ' + (i.price * i.qty)).join('<br>')}</p><h3>Total: K ${Number(q.total).toFixed(2)}</h3>${q.status === 'Pending' && currentUser?.role === 'manager' ? `<button onclick="approveQuote(${idx})">✅ Approve</button> <button onclick="rejectQuote(${idx})">❌ Reject</button>` : ''}${q.status === 'Approved' && currentUser?.role === 'bursar' ? `<button onclick="finalizeQuote(${idx})">📄 Finalize & Create Invoice</button>` : ''}</div>`).join('');
+  // PROFESSIONAL FIX: Customer only sees HIS OWN quotations by phone
+  let list = quotations.map((q, idx) => ({ q, idx }));
+  if (currentUser?.role === 'customer') {
+    const myPhone = localStorage.getItem('myPhone');
+    if (!myPhone) { div.innerHTML = '<p style="text-align:center;padding:20px;">Enter your details and create your first quotation to see it here. You will only see your own quotations.</p>'; return; }
+    list = list.filter(x => String(x.q.phone) === String(myPhone));
+    if (list.length === 0) { div.innerHTML = '<p>No quotations yet for your number (' + myPhone + ').</p>'; return; }
+  }
+  div.innerHTML = list.map(({q, idx}) => `<div class="card"><h3>${q.id} - ${q.customer} - ${q.status}</h3><p>📞 ${q.phone} | 📅 ${q.date}</p><p>${(q.items||[]).map(i => i.name + ' x' + i.qty + ' = K ' + (i.price * i.qty)).join('<br>')}</p><h3>Total: K ${Number(q.total).toFixed(2)}</h3><button onclick="sendWhatsApp('${q.phone}','${q.id}')">📲 Send via WhatsApp</button> ${q.status === 'Pending' && currentUser?.role === 'manager' ? `<button onclick="approveQuote(${idx})">✅ Approve</button> <button onclick="rejectQuote(${idx})">❌ Reject</button>` : ''}${q.status === 'Approved' && currentUser?.role === 'bursar' ? `<button onclick="finalizeQuote(${idx})">📄 Finalize & Create Invoice</button>` : ''}</div>`).join('');
 }
 async function approveQuote(i) {
   const q = quotations[i];
@@ -176,7 +202,14 @@ async function finalizeQuote(i) {
 function renderInvoices() {
   const div = document.getElementById('invoiceList'); if (!div) return;
   if (invoices.length === 0) { div.innerHTML = '<p>No invoices yet.</p>'; return; }
-  div.innerHTML = invoices.map((inv, idx) => `<div class="card"><h3>🧾 INVOICE - ${inv.id}</h3><p><b>M's General Dealers</b> | Buy • Sell • Grow Together</p><p>📞 ${PHONE} | 📍 ${LOC}</p><p>Customer: ${inv.customer} | 📞 ${inv.phone} | 📅 ${inv.date}</p><p>${inv.items.map(i => i.name + ' x' + i.qty + ' = K ' + (i.price * i.qty)).join('<br>')}</p><h3>AMOUNT DUE: K ${Number(inv.total).toFixed(2)}</h3><p>Payment: Cash / Airtel Money / MTN MoMo to ${PHONE}</p><p>Status: <b>${inv.status}</b></p><button onclick="printInvoice(${idx})">🖨️ PDF Invoice</button>${inv.status === 'Unpaid' ? `<button onclick="markPaid(${idx})">✅ Mark Paid - Reduce Stock</button>` : ''}</div>`).join('');
+  let list = invoices.map((inv, idx) => ({ inv, idx }));
+  if (currentUser?.role === 'customer') {
+    const myPhone = localStorage.getItem('myPhone');
+    if (!myPhone) return;
+    list = list.filter(x => String(x.inv.phone) === String(myPhone));
+  }
+  if (list.length === 0) { div.innerHTML = '<p>No invoices yet.</p>'; return; }
+  div.innerHTML = list.map(({inv, idx}) => `<div class="card"><h3>🧾 INVOICE - ${inv.id}</h3><p><b>M's General Dealers</b> | Buy • Sell • Grow Together</p><p>📞 ${PHONE} | 📍 ${LOC}</p><p>Customer: ${inv.customer} | 📞 ${inv.phone} | 📅 ${inv.date}</p><p>${inv.items.map(i => i.name + ' x' + i.qty + ' = K ' + (i.price * i.qty)).join('<br>')}</p><h3>AMOUNT DUE: K ${Number(inv.total).toFixed(2)}</h3><p>Payment: Cash / Airtel Money / MTN MoMo to ${PHONE}</p><p>Status: <b>${inv.status}</b></p><button onclick="printInvoice(${idx})">🖨️ PDF Invoice</button>${inv.status === 'Unpaid' ? `<button onclick="markPaid(${idx})">✅ Mark Paid - Reduce Stock</button>` : ''}</div>`).join('');
 }
 function printInvoice(idx) {
   const inv = invoices[idx]; const w = window.open('', '_blank');
