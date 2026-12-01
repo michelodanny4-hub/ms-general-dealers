@@ -171,7 +171,7 @@ function renderQuotations() {
     list = list.filter(x => String(x.q.phone) === String(myPhone));
     if (list.length === 0) { div.innerHTML = '<p>No quotations yet for your number (' + myPhone + ').</p>'; return; }
   }
-  div.innerHTML = list.map(({q, idx}) => `<div class="card"><h3>${q.id} - ${q.customer} - ${q.status}</h3><p>📞 ${q.phone} | 📅 ${q.date}</p><p>${(q.items||[]).map(i => i.name + ' x' + i.qty + ' = K ' + (i.price * i.qty)).join('<br>')}</p><h3>Total: K ${Number(q.total).toFixed(2)}</h3><button onclick="sendWhatsApp('${q.phone}','${q.id}')">📲 Send via WhatsApp</button> ${q.status === 'Pending' && currentUser?.role === 'manager' ? `<button onclick="approveQuote(${idx})">✅ Approve</button> <button onclick="rejectQuote(${idx})">❌ Reject</button>` : ''}${q.status === 'Approved' && currentUser?.role === 'bursar' ? `<button onclick="finalizeQuote(${idx})">📄 Finalize & Create Invoice</button>` : ''}</div>`).join('');
+  div.innerHTML = list.map(({q, idx}) => `<div class="card"><h3>${q.id} - ${q.customer} - ${q.status}</h3><p>📞 ${q.phone} | 📅 ${q.date}</p><p>${(q.items||[]).map(i => i.name + ' x' + i.qty + ' = K ' + (i.price * i.qty)).join('<br>')}</p><h3>Total: K ${Number(q.total).toFixed(2)}</h3> <button onclick="sendWhatsApp('${q.phone}','${q.id}')">📲 Send via WhatsApp</button> ${(currentUser?.role==='bursar' || currentUser?.role==='manager') && q.status==='Pending' ? `<button onclick="editQuotation(${idx})" style="background:orange;">✏️ Edit</button> <button onclick="deleteQuotation(${idx})" style="background:#e53935;">🗑️ Delete</button>` : ''} ${q.status === 'Pending' && currentUser?.role === 'manager' ? `<button onclick="approveQuote(${idx})">✅ Approve</button> <button onclick="rejectQuote(${idx})">❌ Reject</button>` : ''}${q.status === 'Approved' && currentUser?.role === 'bursar' ? `<button onclick="finalizeQuote(${idx})">📄 Finalize & Create Invoice</button>` : ''}</div>`).join('');
 }
 async function approveQuote(i) {
   const q = quotations[i];
@@ -232,4 +232,61 @@ function exportData() {
   const data = JSON.stringify({ products, quotations, invoices }, null, 2);
   const blob = new Blob([data], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ms-backup.json'; a.click();
+}
+// === EDIT & DELETE QUOTATION - Bursar & Manager Only - Supabase Version ===
+let editingQuoteIndex = null;
+
+function editQuotation(idx){
+  if(!currentUser || (currentUser.role !== 'bursar' && currentUser.role !== 'manager')){
+    alert("Only Bursar / Manager can edit quotations!");
+    return;
+  }
+  const q = quotations[idx];
+  if(!q) return;
+  editingQuoteIndex = idx;
+  document.getElementById('editCustName').value = q.customer || '';
+  document.getElementById('editCustPhone').value = q.phone || '';
+  document.getElementById('editTotal').value = q.total || 0;
+  document.getElementById('editModal').style.display = 'flex';
+}
+
+function closeEditModal(){
+  document.getElementById('editModal').style.display = 'none';
+  editingQuoteIndex = null;
+}
+
+async function saveEditedQuotation(){
+  const q = quotations[editingQuoteIndex];
+  if(!q) return;
+  q.customer = document.getElementById('editCustName').value;
+  q.phone = document.getElementById('editCustPhone').value;
+  q.total = parseFloat(document.getElementById('editTotal').value);
+  
+  // Save to Supabase
+  try{
+    if(q.dbId) await supabaseClient.from('quotations').update({ customer_name: q.customer, customer_phone: q.phone, total_amount: q.total }).eq('id', q.dbId);
+    else await supabaseClient.from('quotations').update({ customer_name: q.customer, customer_phone: q.phone, total_amount: q.total }).eq('quote_number', q.id);
+  }catch(e){ console.log(e); }
+
+  alert("Quotation updated successfully!");
+  closeEditModal();
+  renderQuotations();
+}
+
+async function deleteQuotation(idx){
+  if(!currentUser || (currentUser.role !== 'bursar' && currentUser.role !== 'manager')){
+    alert("Only Bursar / Manager can delete quotations!");
+    return;
+  }
+  if(!confirm("Are you sure you want to DELETE this quotation? This cannot be undone!")) return;
+  
+  const q = quotations[idx];
+  try{
+    if(q.dbId) await supabaseClient.from('quotations').delete().eq('id', q.dbId);
+    else await supabaseClient.from('quotations').delete().eq('quote_number', q.id);
+  }catch(e){ console.log(e); }
+
+  quotations.splice(idx, 1);
+  alert("Quotation deleted!");
+  renderQuotations();
 }
