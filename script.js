@@ -97,7 +97,10 @@ function login() {
     renderProducts(); renderQuotations(); renderInvoices(); updateReport();
 } else { alert('Wrong login! Please check your username and password. Contact Admin if you forgot.'); }
 }
-function logout() { location.reload(); }
+function logout() { 
+  localStorage.removeItem('myPhone'); 
+  location.reload(); 
+}
 function showTab(id) {
   document.querySelectorAll('.tab-content').forEach(d => d.style.display = 'none');
   document.getElementById(id).style.display = 'block';
