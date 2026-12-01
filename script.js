@@ -98,8 +98,11 @@ function login() {
 } else { alert('Wrong login! Please check your username and password. Contact Admin if you forgot.'); }
 }
 function logout() { 
-  localStorage.removeItem('myPhone'); 
+  if(currentUser && currentUser.role === 'customer'){
+    localStorage.removeItem('myPhone'); 
+  }
   location.reload(); 
+} 
 }
 function showTab(id) {
   document.querySelectorAll('.tab-content').forEach(d => d.style.display = 'none');
@@ -156,7 +159,9 @@ function createQuotation() {
   const q = { id: 'MS-Q-' + Math.floor(1000 + Math.random() * 9000), customer: name, phone: phone, items: [...quoteCart], total: calc.total, status: 'Pending', date: new Date().toLocaleString() };
   quotations.push(q); saveQuotationToSupabase(q); clearQuote(); renderQuotations();
   // PROFESSIONAL: Save phone so customer only sees HIS OWN quotations
+  if(currentUser && currentUser.role === 'customer'){
   localStorage.setItem('myPhone', phone);
+}
   // PROFESSIONAL: FREE WhatsApp auto-send to customer's number
   const waPhone = toWhatsAppNumber(phone);
   const waMsg = `*M's GENERAL DEALERS*%0ABuy, Sell, Grow Together%0A%0AHello ${name},%0AYour Quotation ${q.id} is ready!%0A%0ATotal (Incl 16% VAT): K ${Number(q.total).toFixed(2)}%0A%0AItems:%0A${q.items.map(i => `${i.name} x${i.qty} = K ${(i.price * i.qty).toFixed(2)}`).join('%0A')}%0A%0AWe will contact you after Manager Approval.%0A${LOC}%0A${PHONE}`;
