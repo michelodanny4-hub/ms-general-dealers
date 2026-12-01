@@ -59,6 +59,18 @@
     <span>✦ M's GENERAL DEALERS ✦ LUSAKA WEST - CHILANGA ✦ QUALITY BUILDING MATERIALS ✦ FAST DELIVERY ✦ BEST PRICES ✦ CALL: 0777 123 456 ✦</span>
   </div>
   <div class="footer-credit">Designed By Engineer Michelo</div>
+
+  <!-- EDIT QUOTATION POPUP -->
+<div id="editModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);z-index:999;justify-content:center;align-items:center;">
+  <div class="card" style="width:90%;max-width:400px;background:white;">
+    <h3>✏️ Edit Quotation</h3>
+    <input id="editCustName" placeholder="Customer Name">
+    <input id="editCustPhone" placeholder="Phone Number">
+    <input id="editTotal" type="number" placeholder="Total Amount K">
+    <button onclick="saveEditedQuotation()">💾 Save Changes</button>
+    <button onclick="closeEditModal()" style="background:#666;">Cancel</button>
+  </div>
+</div>
 </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="script.js"></script>
